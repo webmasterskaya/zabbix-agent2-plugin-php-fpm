@@ -1,0 +1,12 @@
+/bin/
+/dist/
+/.cache/
+/coverage.out
+*.test
+*.prof
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+phpfpm

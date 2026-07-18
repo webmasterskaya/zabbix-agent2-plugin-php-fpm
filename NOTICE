@@ -1,0 +1,11 @@
+PHP-FPM Agent 2 Plugin
+
+This is an independent project and is not affiliated with or endorsed by
+Zabbix LLC, the PHP Group, or the maintainers of other PHP-FPM monitoring
+projects.
+
+The initial project idea was informed by the publicly available
+lsgalves/zabbix-agent2-plugin-phpfpm repository:
+https://github.com/lsgalves/zabbix-agent2-plugin-phpfpm
+
+Zabbix is a trademark of Zabbix LLC. PHP is a trademark of The PHP Group.

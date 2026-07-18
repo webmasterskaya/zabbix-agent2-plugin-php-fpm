@@ -1,0 +1,664 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+  templates:
+    - uuid: 9084ed3753364233808894abe0db6243
+      template: 'PHP-FPM Agent 2 Plugin'
+      name: 'PHP-FPM Agent 2 Plugin'
+      description: |
+        PHP-FPM monitoring template for Zabbix Agent 2 with automatic discovery and multiple pool support.
+        - Automatically discovers PHP-FPM pool instances through low-level discovery (LLD).
+        - Supports Unix sockets and direct TCP FastCGI listeners without requiring nginx or Apache status endpoints.
+        - Supports dynamic, static, and ondemand PHP-FPM process-manager modes.
+        - Detects multiple PHP versions and services running on the same host.
+        - Keeps pools with identical names separate by using a stable pool-instance ID.
+        - Collects status, ping, CPU, memory, process, queue, traffic, uptime, and PHP version metrics per pool.
+        - Uses passive Agent 2 checks: the Zabbix server or proxy connects to the agent on TCP port 10050.
+
+        Homepage: https://github.com/webmasterskaya/zabbix-agent2-plugin-php-fpm
+      vendor:
+        name: webmasterskaya
+        version: 1.0.0-rc.1
+      groups:
+        - name: Templates/Applications
+      discovery_rules:
+        - uuid: b2672168a7444c3489383392e178ff42
+          name: 'PHP-FPM pools discovery'
+          key: phpfpm.pool.discovery
+          delay: 15m
+          filter:
+            conditions:
+              - macro: '{#NAME}'
+                value: '{$PHP_FPM.LLD.FILTER.POOL.MATCHES}'
+                formulaid: A
+          item_prototypes:
+            - uuid: 1fd38ddf50c641698b56c3901143098c
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Accepted connections per second'
+              type: DEPENDENT
+              key: 'phpfpm.pool.conn_accepted.rate["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              value_type: FLOAT
+              units: '!requests/s'
+              description: 'The average number of FastCGI connections accepted per second between samples, including monitoring requests to this pool.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''accepted conn'']'
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: connections
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: e1b7ec78e9224adf8a99edf779a2817c
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Listen queue'
+              type: DEPENDENT
+              key: 'phpfpm.pool.listen_queue["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The current number of connections that have been initiated, but not yet accepted.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''listen queue'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: listen-queue
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 6a0b5d6206cb434487fd9375e8fd3a50
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Listen queue, len'
+              type: DEPENDENT
+              key: 'phpfpm.pool.listen_queue_len["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'Size of the socket queue of pending connections.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''listen queue len'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: listen-queue
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 06e7f395e7fc456d85d7aec59a08008a
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Listen queue, max'
+              type: DEPENDENT
+              key: 'phpfpm.pool.listen_queue_max["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The maximum number of requests in the queue of pending connections since this FPM pool has started.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''max listen queue'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: listen-queue
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: f897e0f49e1a41068c7b1c21526b7c0e
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Max children reached'
+              type: DEPENDENT
+              key: 'phpfpm.pool.max_children["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The number of times that pm.max_children has been reached since the php-fpm pool started'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''max children reached'']'
+                - type: SIMPLE_CHANGE
+                  parameters:
+                    - ''
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 92e809938da2413bb357760c6cee1ea2
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Pool name'
+              type: DEPENDENT
+              key: 'phpfpm.pool.name["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              trends: '0'
+              value_type: CHAR
+              description: 'The name of current pool.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - $.pool
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 3h
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: a028888e152048f98a77b13c628bf4aa
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Processes, active'
+              type: DEPENDENT
+              key: 'phpfpm.pool.processes_active["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The total number of active processes.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''active processes'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: system
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 5004063719214ef6a3de678300ae9bf1
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Processes, idle'
+              type: DEPENDENT
+              key: 'phpfpm.pool.processes_idle["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The total number of idle processes.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''idle processes'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: system
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: f47ca11b06bf446898aeab4ccef0dfd9
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Processes, max active'
+              type: DEPENDENT
+              key: 'phpfpm.pool.processes_max_active["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The highest value that ''active processes'' has reached since the php-fpm server started.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''max active processes'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 09adf2a35b804b46a15845f11c446da2
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Processes, total'
+              type: DEPENDENT
+              key: 'phpfpm.pool.processes_total["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The total number of server processes currently running.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''total processes'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: system
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 2093cab4a4d34eba88fa4ee0012b0f42
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Process manager'
+              type: DEPENDENT
+              key: 'phpfpm.pool.process_manager["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              trends: '0'
+              value_type: CHAR
+              description: 'The method used by the process manager to control the number of child processes for this pool.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''process manager'']'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 3h
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: 7563195531e446aeacf226f188c0b4b4
+                  expression: 'last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.process_manager["{#POOL_ID}"],#1)<>last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.process_manager["{#POOL_ID}"],#2)'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Manager changed'
+                  event_name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Manager changed (new value received: {ITEM.VALUE})'
+                  priority: INFO
+                  description: 'PHP-FPM manager changed. Ack to close.'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: notice
+            - uuid: 7eebbe3071f142aab820c58c110c780f
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Slow requests'
+              type: DEPENDENT
+              key: 'phpfpm.pool.slow_requests["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              description: 'The number of requests that exceeded your request_slowlog_timeout value.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''slow requests'']'
+                - type: SIMPLE_CHANGE
+                  parameters:
+                    - ''
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: fbded0da71294ec2842f62dfa989de9f
+                  expression: 'min(/PHP-FPM Agent 2 Plugin/phpfpm.pool.slow_requests["{#POOL_ID}"],#3)>0'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Detected slow requests'
+                  priority: WARNING
+                  description: 'PHP-FPM detected slow request. A slow request means that it took more time to execute than expected (defined in the configuration of your pool).'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: performance
+            - uuid: ea43cb2e9d734ea19ea180c8ce9e548b
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Start time'
+              type: DEPENDENT
+              key: 'phpfpm.pool.start_time["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: unixtime
+              description: 'The time when this pool was started.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''start time'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 56b68c2bf89445bda6c38db64166bdd9
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Uptime'
+              type: DEPENDENT
+              key: 'phpfpm.pool.uptime["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: s
+              description: 'How long has this pool been running.'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''start since'']'
+              master_item:
+                key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: 6386bf18e5ee4c41828c0b8853430342
+                  expression: 'nodata(/PHP-FPM Agent 2 Plugin/phpfpm.pool.uptime["{#POOL_ID}"],30m)=1'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Failed to fetch info data'
+                  event_name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Failed to fetch info data (or no data for 30m)'
+                  priority: INFO
+                  description: 'Zabbix has not received data for items for the last 30 minutes'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: notice
+                - uuid: 0ca46ac4323f4b419e029ef7d3704dff
+                  expression: 'last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.uptime["{#POOL_ID}"])<10m'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Pool has been restarted'
+                  priority: INFO
+                  description: 'Uptime is less than 10 minutes.'
+                  manual_close: 'YES'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: notice
+            - uuid: 25ee95110b0c4d92a0b29bc4c2b46c7f
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Queue usage'
+              type: CALCULATED
+              key: 'phpfpm.pool.queue_usage["{#POOL_ID}"]'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              params: 'last(//phpfpm.pool.listen_queue["{#POOL_ID}"])/(last(//phpfpm.pool.listen_queue_len["{#POOL_ID}"])+(last(//phpfpm.pool.listen_queue_len["{#POOL_ID}"])=0))*100'
+              tags:
+                - tag: component
+                  value: capacity
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: 3b25c8f84ac1425e9ce83d4950872d21
+                  expression: 'min(/PHP-FPM Agent 2 Plugin/phpfpm.pool.queue_usage["{#POOL_ID}"],15m)>{$PHP_FPM.QUEUE.WARN.MAX}'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Queue utilization is high'
+                  priority: WARNING
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: capacity
+            - uuid: 52e5227b3d9c4db3a8d4864fba47f202
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: CPU utilization'
+              type: DEPENDENT
+              key: 'phpfpm.pool.cpu["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''cpu percent'']'
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: cpu
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 60009f222da447a8a6769f122e973c90
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory usage (code + data + stack)'
+              type: DEPENDENT
+              key: 'phpfpm.pool.memory_size["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''memory code data stack'']'
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: memory
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 6df3a4cac72f46debc290b5ec718da95
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory usage (rss)'
+              type: DEPENDENT
+              key: 'phpfpm.pool.memory_rss["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''memory rss'']'
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: memory
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 7f513ab0210843cd941966b50d1018c1
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory usage, %'
+              type: DEPENDENT
+              key: 'phpfpm.pool.memory_percent["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''memory percent'']'
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: memory
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 3acde30be4474608a6e56e07ad803a73
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory usage (vsize)'
+              type: DEPENDENT
+              key: 'phpfpm.pool.memory_vsize["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''memory vsize'']'
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: memory
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 47f63cc152494047ad86d69114b83caf
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory peak RSS (sum of worker HWM)'
+              type: DEPENDENT
+              key: 'phpfpm.pool.memory_hwm["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              units: B
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''memory hwm'']'
+                  error_handler: DISCARD_VALUE
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: memory
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 85fd29b9ddd94f6594696d852046970a
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Number of running processes'
+              type: DEPENDENT
+              key: 'phpfpm.pool.process_count["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''process count'']'
+                  error_handler: DISCARD_VALUE
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1h
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: system
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 99d41d4376c3452b8abc8500fa4417dd
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Version'
+              type: DEPENDENT
+              key: 'phpfpm.pool.version["{#POOL_ID}"]'
+              delay: '0'
+              history: 7d
+              trends: '0'
+              value_type: CHAR
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.[''php version'']'
+                  error_handler: DISCARD_VALUE
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 3h
+              master_item:
+                key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              tags:
+                - tag: component
+                  value: application
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: af63e6ec238747dba29fc676981fca25
+                  expression: 'last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.version["{#POOL_ID}"],#1)<>last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.version["{#POOL_ID}"],#2) and length(last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.version["{#POOL_ID}"]))>0'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Version has changed'
+                  priority: INFO
+                  manual_close: 'YES'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: notice
+            - uuid: a817de4be9f141afbad0b89245ade63e
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Get resources'
+              key: 'phpfpm.pool.resources["{#POOL_ID}"]'
+              history: '0'
+              trends: '0'
+              value_type: TEXT
+              description: 'Aggregated Linux /proc metrics for workers belonging to this pool.'
+              tags:
+                - tag: component
+                  value: raw
+                - tag: pool
+                  value: '{#NAME}'
+            - uuid: 43c386dccaf7405cb6dc3016296c424c
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Ping'
+              key: 'phpfpm.pool.ping["{#POOL_ID}"]'
+              history: 7d
+              valuemap:
+                name: 'Service state'
+              description: 'Return health information about a pool.'
+              tags:
+                - tag: component
+                  value: health
+                - tag: pool
+                  value: '{#NAME}'
+              trigger_prototypes:
+                - uuid: aaabea6e74594c4b80c14738c8d595e0
+                  expression: 'last(/PHP-FPM Agent 2 Plugin/phpfpm.pool.ping["{#POOL_ID}"])=0 or nodata(/PHP-FPM Agent 2 Plugin/phpfpm.pool.ping["{#POOL_ID}"],3m)=1'
+                  name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Service is down'
+                  priority: HIGH
+                  manual_close: 'YES'
+                  tags:
+                    - tag: pool
+                      value: '{#NAME}'
+                    - tag: scope
+                      value: availability
+            - uuid: aa76686c681d4af6bf5e2d9108d05de7
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Get status'
+              key: 'phpfpm.pool.status["{#POOL_ID}"]'
+              history: '0'
+              trends: '0'
+              value_type: TEXT
+              description: 'Return aggregate status information about a pool.'
+              tags:
+                - tag: component
+                  value: raw
+                - tag: pool
+                  value: '{#NAME}'
+          graph_prototypes:
+            - uuid: bc4ab6614c304cc38b5cf07a8ac58896
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Memory usage'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.memory_rss["{#POOL_ID}"]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.memory_vsize["{#POOL_ID}"]'
+                - sortorder: '2'
+                  color: 2774A4
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.memory_size["{#POOL_ID}"]'
+            - uuid: c556bc50c4084a119bf5f2206378a51b
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Processes'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.processes_active["{#POOL_ID}"]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.processes_idle["{#POOL_ID}"]'
+                - sortorder: '2'
+                  color: 2774A4
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.processes_total["{#POOL_ID}"]'
+            - uuid: d93eb72bf71b4a22ae37f0763462da44
+              name: 'PHP-FPM Pool {#NAME} [{#LISTEN}]: Queue and traffic'
+              graph_items:
+                - color: 199C0D
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.listen_queue["{#POOL_ID}"]'
+                - sortorder: '1'
+                  color: F63100
+                  item:
+                    host: 'PHP-FPM Agent 2 Plugin'
+                    key: 'phpfpm.pool.conn_accepted.rate["{#POOL_ID}"]'
+      tags:
+        - tag: class
+          value: software
+        - tag: target
+          value: php-fpm
+      macros:
+        - macro: '{$PHP_FPM.LLD.FILTER.POOL.MATCHES}'
+          value: '.*'
+          description: 'Filter of discoverable pools'
+        - macro: '{$PHP_FPM.QUEUE.WARN.MAX}'
+          value: '80'
+          description: 'The maximum PHP-FPM queue usage percent for trigger expression.'
+      valuemaps:
+        - uuid: 270f7ffd28c24266b7b6ee0d8bb278db
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up
+
